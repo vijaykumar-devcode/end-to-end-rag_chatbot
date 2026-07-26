@@ -1,0 +1,47 @@
+# =====================================================================
+# RAG Chatbot Git Ignore Configuration
+# =====================================================================
+
+# Environment Variables & Secrets (CRITICAL: Do not commit API keys)
+.env
+*.env
+
+# Python Byte-compiled / Cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Project Dynamic Storage & Uploaded Files
+uploaded_files/*
+!uploaded_files/.gitkeep
+
+vector_store/*
+!vector_store/.gitkeep
+
+data/*
+!data/.gitkeep
+
+# Sentence Transformers / HuggingFace Local Model Cache
+.cache/
+huggingface/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Specific Files
+.DS_Store
+Thumbs.db
+Desktop.ini
