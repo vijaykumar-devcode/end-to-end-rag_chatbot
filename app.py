@@ -5,7 +5,7 @@ Provides a modern, high-aesthetic dark interface for uploading PDFs,
 building/managing FAISS vector database indices, chatting with Google Gemini,
 and inspecting retrieved document chunks with page attribution.
 """
-
+from typing import Union
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import streamlit as st

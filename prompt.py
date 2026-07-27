@@ -61,26 +61,25 @@ def get_rag_prompt_template() -> ChatPromptTemplate:
     Returns:
         ChatPromptTemplate: LangChain prompt template.
     """
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", SYSTEM_INSTRUCTION),
-            (
-                "human",
-                """---
+    human_template = f"""---
 DOCUMENT CONTEXT:
-{context}
+{{context}}
 
 ---
 CONVERSATION HISTORY:
-{chat_history}
+{{chat_history}}
 
 ---
 USER QUESTION:
-{question}
+{{question}}
 
 Provide a direct, accurate answer based ONLY on the Document Context above. If the context does not answer the question, respond with: "{EXACT_FALLBACK_RESPONSE}"
-""",
-            ),
+"""
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_INSTRUCTION),
+            ("human", human_template),
         ]
     )
     return prompt

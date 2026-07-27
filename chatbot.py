@@ -109,6 +109,42 @@ def extract_sources(docs: List[Document]) -> List[Dict[str, Union[str, int]]]:
     return sources
 
 
+def parse_response_content(content: Any) -> str:
+    """
+    Extract clean string text from LLM response content, handling strings, lists of dicts,
+    or lists of content blocks returned by langchain-google-genai.
+
+    Args:
+        content (Any): response.content object from ChatGoogleGenerativeAI.
+
+    Returns:
+        str: Cleaned text answer string.
+    """
+    if not content:
+        return EXACT_FALLBACK_RESPONSE
+
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        extracted_text_parts: List[str] = []
+        for block in content:
+            if isinstance(block, str):
+                extracted_text_parts.append(block)
+            elif isinstance(block, dict):
+                if "text" in block and isinstance(block["text"], str):
+                    extracted_text_parts.append(block["text"])
+                elif "content" in block and isinstance(block["content"], str):
+                    extracted_text_parts.append(block["content"])
+            elif hasattr(block, "text") and isinstance(getattr(block, "text"), str):
+                extracted_text_parts.append(getattr(block, "text"))
+
+        if extracted_text_parts:
+            return "\n".join(extracted_text_parts).strip()
+
+    return str(content).strip()
+
+
 def ask_question(
     question: str,
     vector_store: Optional[FAISS],
@@ -189,7 +225,8 @@ def ask_question(
             }
         )
 
-        answer_text = str(response.content).strip() if response and response.content else EXACT_FALLBACK_RESPONSE
+        raw_content = response.content if response else None
+        answer_text = parse_response_content(raw_content)
         sources = extract_sources(retrieved_docs)
 
         return {
@@ -206,9 +243,27 @@ def ask_question(
             "retrieved_docs": [],
         }
     except Exception as err:
-        logger.error("Unexpected error in RAG pipeline: %s", str(err), exc_info=True)
+        err_msg = str(err)
+        logger.error("Unexpected error in RAG pipeline: %s", err_msg, exc_info=True)
+
+        if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg or "Quota exceeded" in err_msg:
+            friendly_quota_error = (
+                "⚠️ **Google Gemini API Quota Exceeded (429 Rate Limit)**\n\n"
+                "You have reached the free tier daily request limit for the selected Gemini model.\n\n"
+                "**Solutions:**\n"
+                "1. **Wait 20-30 seconds** and try asking your question again.\n"
+                "2. **Switch to a higher quota model**: Set `GEMINI_MODEL=gemini-1.5-flash` in your `.env` file "
+                "(which offers up to 1,500 free requests per day vs 20 for gemini-3.5-flash).\n"
+                "3. Check your API usage at [Google AI Studio](https://aistudio.google.com/)."
+            )
+            return {
+                "answer": friendly_quota_error,
+                "sources": [],
+                "retrieved_docs": [],
+            }
+
         return {
-            "answer": f"An error occurred while generating the answer: {err}",
+            "answer": f"An error occurred while generating the answer: {err_msg}",
             "sources": [],
             "retrieved_docs": [],
         }
